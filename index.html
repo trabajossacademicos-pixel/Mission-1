@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MISSION 1. Câblage en panne !</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #0d0e15;
+            /* AQUÍ VA EL NOMBRE DE TU IMAGEN */
+            background-image: url('fondo.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .overlay {
+            background: rgba(10, 10, 15, 0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid #ff3333;
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+            max-width: 900px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 { color: #ff3333; letter-spacing: 2px; margin-bottom: 10px; }
+        .instructions { font-size: 1.2em; text-align: left; line-height: 1.5; color: #ccc; }
+        
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #555;
+            padding-bottom: 10px;
+        }
+
+        #xp-counter { color: #00ff00; }
+        #timer { color: #ffaa00; }
+        #question-counter { color: #00ffff; }
+
+        .wire-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            position: relative;
+            min-height: 300px;
+        }
+
+        .cable-box {
+            background: #222;
+            border: 2px solid #555;
+            padding: 15px 20px;
+            border-radius: 5px;
+            font-size: 1.3em;
+            width: 40%;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        #left-cable {
+            border-left: 15px solid #FFD700;
+            text-align: left;
+            z-index: 2;
+        }
+
+        .right-options-container {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 2;
+        }
+
+        .option-btn {
+            background: #1a1c1f;
+            border: 2px solid #555;
+            border-right: 15px solid #555;
+            color: white;
+            padding: 15px;
+            font-size: 1.1em;
+            font-family: 'Share Tech Mono', monospace;
+            cursor: pointer;
+            text-align: left;
+            border-radius: 5px;
+            transition: 0.2s;
+        }
+
+        .option-btn:hover {
+            background: #333;
+            border-color: #fff;
+        }
+
+        .option-btn.wrong {
+            background-color: #ff3333;
+            border-color: #990000;
+            animation: shake 0.4s;
+        }
+
+        .btn-start {
+            background-color: #ff3333;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5em;
+            font-family: 'Share Tech Mono', monospace;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-start:hover { background-color: #cc0000; }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .hidden { display: none !important; }
+
+        #svg-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cable-path {
+            fill: none;
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 2000;
+            stroke-dashoffset: 2000;
+            animation: draw 0.6s ease-out forwards;
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.5));
+        }
+
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="overlay">
+        <h1>MISSION 1. Câblage en panne !</h1>
+        <div class="instructions">
+            <p>Équipage, le système de communication est saboté. Vous devez réparer les 10 connexions.</p>
+            <p><strong>Objectif :</strong> Connectez la phrase de gauche avec sa négation correcte à droite pour rétablir le courant.</p>
+            <ul style="color: #ffaa00;">
+                <li>1er essai : <span style="color:#00ff00">+10 XP</span></li>
+                <li>2ème essai : <span style="color:#ffaa00">+5 XP</span></li>
+                <li>3ème essai : 0 XP</li>
+                <li><strong>BONUS :</strong> +10 XP si vous faites un "Perfect" (0 erreurs).</li>
+            </ul>
+            <p style="text-align: center; color: #00ffff; font-size: 1.2em;">⏳ Temps limite : 15 minutes</p>
+        </div>
+        <button class="btn-start" onclick="startGame()">Démarrer la tâche</button>
+    </div>
+
+    <div id="game-screen" class="overlay hidden">
+        <div class="header-info">
+            <div id="xp-counter">XP: 0</div>
+            <div id="question-counter">Câble: 1/10</div>
+            <div id="timer">15:00</div>
+        </div>
+
+        <div class="wire-panel">
+            <svg id="svg-layer"></svg>
+            <div id="left-cable" class="cable-box">Phrase ici</div>
+            <div class="right-options-container" id="options-container"></div>
+        </div>
+    </div>
+
+    <div id="end-screen" class="overlay hidden">
+        <h1 style="color: #00ff00;">Tâche Complétée !</h1>
+        <p style="font-size: 1.2em; color: white; margin-bottom: 30px;">Le système de communication est rétabli.</p>
+        <h2 id="final-xp" style="font-size: 2em; color: #00ff00;">XP Total : 0</h2>
+        <p id="bonus-message" style="color: #ffaa00; font-size: 1.2em;"></p>
+    </div>
+
+    <div id="timeout-screen" class="overlay hidden">
+        <h1>Échec de la mission</h1>
+        <p>L'oxygène est épuisé.</p>
+        <button class="btn-start" onclick="location.reload()">Réessayer</button>
+    </div>
+
+    <script>
+        const questions = [
+            { affirmative: "1. Je suis l'imposteur.", options: ["A) Je ne suis pas l'imposteur.", "B) Je n'suis pas l'imposteur.", "C) Je ne pas suis l'imposteur."], correctIndex: 0 },
+            { affirmative: "2. Tu as une preuve.", options: ["A) Tu ne as pas une preuve.", "B) Tu n'as de preuve pas.", "C) Tu n'as pas de preuve."], correctIndex: 2 },
+            { affirmative: "3. Il est dans le couloir.", options: ["A) Il ne pas est dans le couloir.", "B) Il ne est pas dans le couloir.", "C) Il n'est pas dans le couloir."], correctIndex: 2 },
+            { affirmative: "4. Je vois quelqu'un.", options: ["A) Je ne vois personne.", "B) Je vois pas quelqu'un.", "C) Je ne personne vois."], correctIndex: 0 },
+            { affirmative: "5. Elle fait la mission.", options: ["A) Elle ne pas fait la mission.", "B) Elle ne fait pas la mission.", "C) Elle ne fait la mission."], correctIndex: 1 },
+            { affirmative: "6. Nous sommes innocents.", options: ["A) Nous ne pas sommes innocents.", "B) Nous sommes pas innocents.", "C) Nous ne sommes pas innocents."], correctIndex: 2 },
+            { affirmative: "7. Tu aimes le sabotage.", options: ["A) Tu ne aimes pas le sabotage.", "B) Tu n'aimes pas le sabotage.", "C) Tu n’aimes le sabotage."], correctIndex: 1 },
+            { affirmative: "8. Je répare quelque chose.", options: ["A) Je ne répare pas rien.", "B) Je ne rien répare.", "C) Je ne répare rien."], correctIndex: 2 },
+            { affirmative: "9. Vous voyez le suspect.", options: ["A) Vous voyez pas le suspect.", "B) Vous ne pas voyez le suspect.", "C) Vous ne voyez pas le suspect."], correctIndex: 2 },
+            { affirmative: "10. Il y a une alarme.", options: ["A) Il ne y a pas une alarme.", "B) Il n'y a pas d'alarme.", "C) Il n'y pas une alarme."], correctIndex: 1 }
+        ];
+
+        const wireColors = ['#FFD700', '#FF3333', '#1E90FF', '#FF00FF']; 
+        
+        let currentIndex = 0;
+        let xp = 0;
+        let currentFails = 0;
+        let totalFails = 0;
+        let timeLeft = 15 * 60;
+        let timerInterval;
+        let isDrawing = false; 
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            startTimer();
+            loadQuestion();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer').textContent = `${m}:${s < 10 ? '0'+s : s}`;
+                if (timeLeft <= 0) { clearInterval(timerInterval); showTimeout(); }
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            if (currentIndex >= questions.length) { endGame(); return; }
+
+            currentFails = 0;
+            isDrawing = false;
+            const q = questions[currentIndex];
+            const color = wireColors[currentIndex % wireColors.length];
+
+            const leftCable = document.getElementById('left-cable');
+            leftCable.textContent = q.affirmative;
+            leftCable.style.borderLeftColor = color;
+
+            document.getElementById('svg-layer').innerHTML = '';
+            document.getElementById('question-counter').textContent = `Câble: ${currentIndex + 1}/10`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.style.borderRightColor = '#555'; 
+                btn.onclick = () => checkAnswer(idx, btn, color);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement, color) {
+            if (isDrawing) return; 
+
+            const q = questions[currentIndex];
+
+            if (selectedIndex === q.correctIndex) {
+                isDrawing = true;
+                btnElement.style.borderRightColor = color; 
+                
+                if (currentFails === 0) xp += 10;
+                else if (currentFails === 1) xp += 5;
+                document.getElementById('xp-counter').textContent = `XP: ${xp}`;
+
+                drawCableConnection(btnElement, color);
+
+                setTimeout(() => {
+                    currentIndex++;
+                    loadQuestion();
+                }, 1200);
+
+            } else {
+                currentFails++;
+                totalFails++;
+                btnElement.classList.add('wrong');
+                btnElement.disabled = true;
+                setTimeout(() => btnElement.classList.remove('wrong'), 400);
+            }
+        }
+
+        function drawCableConnection(rightBtn, color) {
+            const leftCable = document.getElementById('left-cable');
+            const svg = document.getElementById('svg-layer');
+            
+            const panelRect = document.querySelector('.wire-panel').getBoundingClientRect();
+            const leftRect = leftCable.getBoundingClientRect();
+            const rightRect = rightBtn.getBoundingClientRect();
+
+            const startX = leftRect.right - panelRect.left;
+            const startY = (leftRect.top - panelRect.top) + (leftRect.height / 2);
+            
+            const endX = rightRect.left - panelRect.left;
+            const endY = (rightRect.top - panelRect.top) + (rightRect.height / 2);
+
+            const controlX1 = startX + (endX - startX) * 0.4;
+            const controlY1 = startY + 50; 
+            const controlX2 = startX + (endX - startX) * 0.6;
+            const controlY2 = endY + 50;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${startX} ${startY} C ${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${endX} ${endY}`);
+            path.setAttribute('stroke', color);
+            path.setAttribute('class', 'cable-path');
+            
+            svg.appendChild(path);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+
+            if (totalFails === 0) {
+                xp += 10;
+                document.getElementById('bonus-message').textContent = "Câblage parfait ! +10 XP BONUS !";
+            } else {
+                document.getElementById('bonus-message').textContent = `Erreurs totales : ${totalFails}`;
+            }
+            document.getElementById('final-xp').textContent = `XP Total : ${xp}`;
+        }
+
+        function showTimeout() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('timeout-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
